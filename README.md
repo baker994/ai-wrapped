@@ -85,6 +85,7 @@ open ./output/index.html
 - `--tagline "..."` — Optional custom lead-in line on Slide 2.
 - `--year-fav "Model Name"` — Optional manual 2026 favorite model override if your local logs cover less than a full year.
 - `--recent-label "..."` — Optional custom title for the Nov–Dec favorite model card (default: `Late-Year Situationship · Nov - Dec`).
+- `--cover-prefix "My"` — Cover label above the year (default: `My`; pass `Your` or `""` to hide).
 - `--year 2026` — Override display year.
 
 ### `export_pngs.py`
