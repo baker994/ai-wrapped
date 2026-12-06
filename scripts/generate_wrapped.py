@@ -364,14 +364,19 @@ def progress_bar_html(active_idx: int, total: int, light: bool = False) -> str:
     return f'<div class="story-progress {mode}">{"".join(segs)}</div>'
 
 
+def header_brand_slug(theme: Dict[str, Any]) -> str:
+    tid = (theme.get("id") or "antigravity").lower()
+    return "ai-wrapped" if tid == "combined" else f"{tid}-wrapped"
+
+
 def slide_header_html(active_idx: int, total: int, theme: Dict[str, Any], light: bool = False, mark_color: str = "") -> str:
     mc = mark_color or ("#0B0E16" if light else "#F7F8FC")
-    name = html.escape(theme["name"])
+    name = html.escape(header_brand_slug(theme))
     return f"""
   <header class="s-head {'light' if light else 'dark'}">
     {progress_bar_html(active_idx, total, light)}
     <div class="s-head-row">
-      <div class="brand-lockup">
+      <div class="brand-lockup" dir="ltr">
         {brand_mark_svg(theme['id'], mc, 36)}
         <span class="brand-name">{name}</span>
       </div>
@@ -391,6 +396,7 @@ def build_slides_html(
     year_fav: str = "",
     year_fav_note: str = "",
     recent_label: str = "",
+    cover_prefix: str = "My",
 ) -> List[Dict[str, str]]:
     is_ar = lang == "ar"
     is_car = fmt == "carousel"
@@ -469,6 +475,11 @@ def build_slides_html(
 
     # --- SLIDE 01: COVER POSTER (Seamless embedded brand emblem, no box, no tool name, no dates/window) ---
     s1_title_sub = "ملخص استخدامي" if is_ar else "WRAPPED"
+    s1_prefix = ""
+    if not is_ar and cover_prefix and cover_prefix.strip():
+        s1_prefix = f'<div class="s1-prefix">{html.escape(cover_prefix.strip())}</div>'
+    elif is_ar and cover_prefix and cover_prefix.strip() and cover_prefix.strip().lower() not in ("my", "your"):
+        s1_prefix = f'<div class="s1-prefix">{html.escape(cover_prefix.strip())}</div>'
     s1_line = (
         "نظرة قريبة على عادات العمل اليومي مع الوكلاء"
         if is_ar else
@@ -489,6 +500,7 @@ def build_slides_html(
     {embedded_cover_logo_svg(theme['id'])}
   </div>
   <div class="s1-hero">
+    {s1_prefix}
     <div class="s1-year" dir="ltr">{year}</div>
     <h1 class="s1-wrapped {'ar-title' if is_ar else ''}">{s1_title_sub}</h1>
     <p class="s1-lead" style="color:{theme['s1_muted']};">{s1_line}</p>
@@ -1014,7 +1026,7 @@ def build_slides_html(
     </div>
   </div>
   <footer class="s6-foot" style="color:{theme['s6_muted']};">
-    <span dir="ltr">{footer_handle or (html.escape(theme['name']) + ' Wrapped')}</span>
+    <span dir="ltr">{footer_handle or html.escape(header_brand_slug(theme))}</span>
     <span>{f'<bdi dir="ltr">{fmt_int(tot["user_words_typed"])}</bdi> كلمة مكتوبة' if is_ar else f'{fmt_int(tot["user_words_typed"])} words typed'}</span>
   </footer>
 </section>"""
@@ -1096,7 +1108,7 @@ def build_slides_html(
         <div class="r-head">
           <div class="r-brand">
             {brand_mark_svg(theme['id'], theme['s7_ink'], 34)}
-            <span dir="ltr">{html.escape(theme['name'].upper())} WRAPPED</span>
+            <span dir="ltr">{html.escape(header_brand_slug(theme).upper())}</span>
           </div>
           <div class="r-sub" style="color:{theme['s7_ink_muted']};" dir="ltr">EDITION {year} · LOCAL AUDIT</div>
         </div>
@@ -1260,6 +1272,15 @@ def build_shared_css(theme: Dict[str, Any], lang: str, fmt: str) -> str:
   }}
   .s1-hero {{
     padding: {'0 0 18px' if is_car else '0 0 42px'};
+  }}
+  .s1-prefix {{
+    font-family: var(--f-disp);
+    font-size: {'46px' if is_car else '58px'};
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    color: rgba(247, 248, 252, 0.80);
+    margin-bottom: {'8px' if is_car else '12px'};
   }}
   .s1-year {{
     font-family: var(--f-num);
@@ -1925,6 +1946,7 @@ def main() -> None:
     p.add_argument("--year-fav", default="", help="Optional manual 2026 favorite model override (when logs cover < 1 year)")
     p.add_argument("--year-fav-note", default="", help="Optional subtitle under manual --year-fav model")
     p.add_argument("--recent-label", default="", help="Optional custom label for the Nov-Dec favorite model card")
+    p.add_argument("--cover-prefix", default="My", help="Optional cover word above the year (default: 'My'; pass '' to hide)")
     p.add_argument("--out", default="./wrapped-output", help="Output directory")
     args = p.parse_args()
 
@@ -1940,6 +1962,7 @@ def main() -> None:
         year_fav=args.year_fav,
         year_fav_note=args.year_fav_note,
         recent_label=args.recent_label,
+        cover_prefix=args.cover_prefix,
     )
 
     slides_dir = os.path.join(args.out, "slides")
